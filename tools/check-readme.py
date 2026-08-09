@@ -378,7 +378,7 @@ def run_selftest() -> int:
         covered_rule_ids.update(rule for _, rule, _ in actual)
         if actual != expected:
             print(
-                "selftest: badge-form: "
+                f"selftest: badge-form: sample {sample!r}: "
                 f"expected {expected!r}, got {actual!r}",
                 file=sys.stderr,
             )
@@ -485,7 +485,8 @@ def run_selftest() -> int:
         covered_rule_ids.update(rule for _, rule, _ in actual)
         if actual != expected:
             print(
-                f"selftest: alt-text: expected {expected!r}, got {actual!r}",
+                f"selftest: alt-text: sample {sample!r}: "
+                f"expected {expected!r}, got {actual!r}",
                 file=sys.stderr,
             )
             return 1
