@@ -7,7 +7,7 @@ import re
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 
 Violation = tuple[int, str, str]
@@ -41,7 +41,8 @@ ALT_WORD = re.compile(r"\b\w+(?:[’'-]\w+)*\b")
 LINK_TARGET_RULE = "link-target"
 HTML_HREF = re.compile(r"""<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1""", re.IGNORECASE)
 MARKDOWN_LINK_TARGET = re.compile(
-    r"(?<!!)\[[^\]]+\]\(\s*(?:<([^>]+)>|([^\s)]+))"
+    r"(?<!!)\[(?:!\[[^\]]*\]\(\s*(?:<[^>]+>|[^\s)]+)\)|[^\]])+\]"
+    r"\(\s*(?:<([^>]+)>|([^\s)]+))"
 )
 WORKSHOP_PROJECTS_RULE = "workshop-projects"
 SHOP_SUBGRAPH = re.compile(r"^\s*subgraph\s+shop(?:\[.*\])?\s*$")
@@ -60,6 +61,7 @@ APPROVED_LINK_TARGETS = frozenset(
         "https://github.com/Giftedx/Project-Euler-Clanker",
     }
 )
+APPROVED_IMAGE_HOSTS = frozenset({"img.shields.io"})
 
 
 def check_heading_levels(lines: list[str]) -> list[Violation]:
@@ -224,12 +226,22 @@ def check_alt_text(lines: list[str]) -> list[Violation]:
 def check_link_targets(lines: list[str]) -> list[Violation]:
     violations: list[Violation] = []
     for line_number, line in enumerate(lines, start=1):
-        targets = [match.group(2) for match in HTML_HREF.finditer(line)]
-        targets.extend(
+        link_targets = [match.group(2) for match in HTML_HREF.finditer(line)]
+        link_targets.extend(
             match.group(1) or match.group(2)
             for match in MARKDOWN_LINK_TARGET.finditer(line)
         )
-        for target in targets:
+        image_targets: list[str] = []
+        for image_match in HTML_IMAGE.finditer(line):
+            src_match = HTML_SRC.search(image_match.group())
+            if src_match is not None:
+                image_targets.append(src_match.group(2) or src_match.group(3) or "")
+        image_targets.extend(
+            match.group(2) or match.group(3)
+            for match in MARKDOWN_IMAGE.finditer(line)
+        )
+
+        for target in link_targets:
             if target.startswith(("http://", "https://")) and (
                 target not in APPROVED_LINK_TARGETS
             ):
@@ -238,6 +250,19 @@ def check_link_targets(lines: list[str]) -> list[Violation]:
                         line_number,
                         LINK_TARGET_RULE,
                         "outbound link target is not approved",
+                    )
+                )
+        for target in image_targets:
+            if not target.startswith(("http://", "https://")):
+                continue
+            host = urlsplit(target).hostname or ""
+            if host not in APPROVED_IMAGE_HOSTS:
+                violations.append(
+                    (
+                        line_number,
+                        LINK_TARGET_RULE,
+                        "outbound image target is not approved "
+                        f"(host: {host})",
                     )
                 )
     return violations
@@ -477,6 +502,42 @@ def run_selftest() -> int:
         (1, "link-target", "outbound link target is not approved"),
     ]
     actual = collect_violations(bad_link_lines)
+    covered_rule_ids.update(rule for _, rule, _ in actual)
+    if actual != expected:
+        print(
+            f"selftest: link-target: expected {expected!r}, got {actual!r}",
+            file=sys.stderr,
+        )
+        return 1
+
+    bad_image_lines = (
+        "![Rust programming language badge]"
+        "(https://img.sheilds.io/badge/Rust-000000?style=flat)"
+    ).splitlines()
+    expected = [
+        (
+            1,
+            "link-target",
+            "outbound image target is not approved (host: img.sheilds.io)",
+        ),
+    ]
+    actual = collect_violations(bad_image_lines)
+    covered_rule_ids.update(rule for _, rule, _ in actual)
+    if actual != expected:
+        print(
+            f"selftest: link-target: expected {expected!r}, got {actual!r}",
+            file=sys.stderr,
+        )
+        return 1
+
+    bad_image_link_lines = (
+        "[![Rust](https://img.shields.io/badge/Rust-000000?style=flat)]"
+        "(https://example.com)"
+    ).splitlines()
+    expected = [
+        (1, "link-target", "outbound link target is not approved"),
+    ]
+    actual = collect_violations(bad_image_link_lines)
     covered_rule_ids.update(rule for _, rule, _ in actual)
     if actual != expected:
         print(
