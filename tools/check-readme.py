@@ -130,7 +130,8 @@ def check_badge_form(lines: list[str]) -> list[Violation]:
                         line_number,
                         BADGE_FORM_RULE,
                         "shields.io badge URL does not use the "
-                        "two-segment style=flat form",
+                        "two-segment style=flat form: "
+                        f"{match.group()!r}",
                     )
                 )
     return violations
@@ -201,7 +202,7 @@ def check_alt_text(lines: list[str]) -> list[Violation]:
                     (
                         line_number,
                         ALT_TEXT_RULE,
-                        "image alt text is missing or empty",
+                        f"image alt text is missing or empty: {src!r}",
                     )
                 )
                 continue
@@ -360,26 +361,54 @@ def run_selftest() -> int:
         return 1
 
     bad_badge_samples = (
-        "https://img.shields.io/badge/Phaser-4-9070b0?style=flat",
-        '<img src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge" alt="Go">',
-    )
-    expected_badge_violation = [
         (
-            1,
-            "badge-form",
-            "shields.io badge URL does not use the two-segment style=flat form",
-        )
-    ]
-    for sample in bad_badge_samples:
+            "https://img.shields.io/badge/Phaser-4-9070b0?style=flat",
+            "shields.io badge URL does not use the two-segment style=flat form: "
+            "'https://img.shields.io/badge/Phaser-4-9070b0?style=flat'",
+        ),
+        (
+            '<img src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge" alt="Go">',
+            "shields.io badge URL does not use the two-segment style=flat form: "
+            "'https://img.shields.io/badge/Go-00ADD8?style=for-the-badge'",
+        ),
+    )
+    for sample, expected_message in bad_badge_samples:
+        expected = [(1, "badge-form", expected_message)]
         actual = collect_violations([sample])
         covered_rule_ids.update(rule for _, rule, _ in actual)
-        if actual != expected_badge_violation:
+        if actual != expected:
             print(
                 "selftest: badge-form: "
-                f"expected {expected_badge_violation!r}, got {actual!r}",
+                f"expected {expected!r}, got {actual!r}",
                 file=sys.stderr,
             )
             return 1
+
+    bad_badge_line = (
+        "![A](https://img.shields.io/badge/A-1-2-3?style=flat) "
+        "![B](https://img.shields.io/badge/B?style=for-the-badge)"
+    )
+    expected = [
+        (
+            1,
+            "badge-form",
+            "shields.io badge URL does not use the two-segment style=flat form: "
+            "'https://img.shields.io/badge/A-1-2-3?style=flat'",
+        ),
+        (
+            1,
+            "badge-form",
+            "shields.io badge URL does not use the two-segment style=flat form: "
+            "'https://img.shields.io/badge/B?style=for-the-badge'",
+        ),
+    ]
+    actual = collect_violations([bad_badge_line])
+    if actual != expected:
+        print(
+            f"selftest: badge-form: expected {expected!r}, got {actual!r}",
+            file=sys.stderr,
+        )
+        return 1
 
     good_badge_lines = (
         "![Rust](https://img.shields.io/badge/Rust-000000?style=flat&logo=rust&logoColor=white)\n"
@@ -422,7 +451,13 @@ def run_selftest() -> int:
     bad_alt_text_samples = (
         (
             '<img src="./assets/x.png" />',
-            [(1, "alt-text", "image alt text is missing or empty")],
+            [
+                (
+                    1,
+                    "alt-text",
+                    "image alt text is missing or empty: './assets/x.png'",
+                )
+            ],
         ),
         (
             '<img src="./assets/x.png" alt="banner" />',
@@ -436,7 +471,13 @@ def run_selftest() -> int:
         ),
         (
             "![](./assets/x.png)",
-            [(1, "alt-text", "image alt text is missing or empty")],
+            [
+                (
+                    1,
+                    "alt-text",
+                    "image alt text is missing or empty: './assets/x.png'",
+                )
+            ],
         ),
     )
     for sample, expected in bad_alt_text_samples:
@@ -448,6 +489,29 @@ def run_selftest() -> int:
                 file=sys.stderr,
             )
             return 1
+
+    bad_alt_text_line = (
+        '<img src="./assets/a.png"> <img src="./assets/b.png">'
+    )
+    expected = [
+        (
+            1,
+            "alt-text",
+            "image alt text is missing or empty: './assets/a.png'",
+        ),
+        (
+            1,
+            "alt-text",
+            "image alt text is missing or empty: './assets/b.png'",
+        ),
+    ]
+    actual = collect_violations([bad_alt_text_line])
+    if actual != expected:
+        print(
+            f"selftest: alt-text: expected {expected!r}, got {actual!r}",
+            file=sys.stderr,
+        )
+        return 1
 
     good_alt_text_lines = (
         '<img src="./assets/banner.png" alt="Four projects shown side by side" />\n'
