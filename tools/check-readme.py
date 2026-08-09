@@ -485,9 +485,25 @@ def run_selftest() -> int:
         )
         return 1
 
+    bad_html_link_lines = (
+        '<a href="https://ha.ggis.xyz/wild-haggis">Play</a>'
+    ).splitlines()
+    actual = collect_violations(bad_html_link_lines)
+    if actual != expected:
+        print(
+            f"selftest: link-target: expected {expected!r}, got {actual!r}",
+            file=sys.stderr,
+        )
+        return 1
+
     good_link_lines = (
+        '<a href="https://ha.ggis.xyz">Play</a>\n'
         "<a href=\"https://ha.ggis.xyz/wild\">Play</a>\n"
+        "[Play](https://ha.ggis.xyz/just-five-more-minutes/)\n"
         "[Source](https://github.com/Giftedx/ha-ggis-hub)\n"
+        "[Source](https://github.com/Giftedx/wild-haggis-survivors)\n"
+        "[Source](https://github.com/Giftedx/just-five-more-minutes)\n"
+        "[Source](https://github.com/Giftedx/Project-Euler-Clanker)\n"
     ).splitlines()
     actual = collect_violations(good_link_lines)
     if actual:
