@@ -12,7 +12,6 @@ I make playable things, and the engines underneath them. Mostly Rust and TypeScr
 
 ## 🎮 Live now
 
-<!-- ste-lint: off -->
 <table>
   <tr>
     <td width="50%"><a href="https://ha.ggis.xyz"><img src="./assets/hub-bothy.png" alt="The ha·ggis Hub bothy — a Highland cottage interior at sunset with a lit hearth and the wee crowned haggis" /></a></td>
@@ -33,7 +32,6 @@ I make playable things, and the engines underneath them. Mostly Rust and TypeScr
     </td>
   </tr>
 </table>
-<!-- ste-lint: on -->
 
 **[Just Five More Minutes](https://github.com/Giftedx/just-five-more-minutes)**: a 2004-flavoured bedroom game. A daft wee MMO runs on the bedroom CRT while your mum asks you, three separate times, to tidy your room. Three.js, generated entirely at runtime. [▶ Play it live](https://ha.ggis.xyz/just-five-more-minutes/)
 
