@@ -237,7 +237,7 @@ def check_link_targets(lines: list[str]) -> list[Violation]:
                     (
                         line_number,
                         LINK_TARGET_RULE,
-                        "outbound link target is not approved",
+                        f"outbound link target is not approved: {target!r}",
                     )
                 )
     return violations
@@ -474,7 +474,12 @@ def run_selftest() -> int:
         "(https://ha.ggis.xyz/just-five-more-minuets/)"
     ).splitlines()
     expected = [
-        (1, "link-target", "outbound link target is not approved"),
+        (
+            1,
+            "link-target",
+            "outbound link target is not approved: "
+            "'https://ha.ggis.xyz/just-five-more-minuets/'",
+        ),
     ]
     actual = collect_violations(bad_link_lines)
     covered_rule_ids.update(rule for _, rule, _ in actual)
@@ -488,6 +493,14 @@ def run_selftest() -> int:
     bad_html_link_lines = (
         '<a href="https://ha.ggis.xyz/wild-haggis">Play</a>'
     ).splitlines()
+    expected = [
+        (
+            1,
+            "link-target",
+            "outbound link target is not approved: "
+            "'https://ha.ggis.xyz/wild-haggis'",
+        ),
+    ]
     actual = collect_violations(bad_html_link_lines)
     if actual != expected:
         print(
