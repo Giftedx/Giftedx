@@ -6,6 +6,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The page can go wrong while nobody touches it, when a game moves or a new one opens.
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 # A superseded run wastes a runner without this.
 concurrency:
@@ -15,17 +22,17 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: '3.x'
+          persist-credentials: false
 
-      - name: Run selftest
-        run: python tools/check-readme.py --selftest
+      - name: Check the checks
+        run: python3 tools/check-readme.py --selftest
 
-      - name: Check README.md
-        run: python tools/check-readme.py README.md
+      - name: Is the page whole?
+        run: python3 tools/check-readme.py README.md
+
+      - name: Is it still true?
+        run: python3 tools/check-readme.py --live README.md
