@@ -20,4 +20,4 @@ A new door in the bothy needs a new cut in the picture. The widths are in `CUTS`
 
 ## The check
 
-GitHub Actions runs it on every change and every Monday morning, because the page can go out of date while nobody touches it. On Mondays it compares the page with the list of games that the site keeps at [`/__version`](https://ha.ggis.xyz/__version). GitHub stops the Monday run if nothing in the repository changes for 60 days. The Actions tab has a button to start it again.
+GitHub Actions runs it on every change and every Monday morning, because the page can go out of date while nobody touches it. Each time, it compares the page with the list of games that the site keeps at [`/__version`](https://ha.ggis.xyz/__version). GitHub stops the Monday run if nothing in the repository changes for 60 days, and anyone who looks after the repository can switch the whole workflow off. If there are no runs, the Actions tab has a button to start it again.
